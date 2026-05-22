@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Electoral - Mapa Visual Asimètric</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 10px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        h1 { margin: 0 0 5px 0; font-size: 22px; }
+        p { color: #aaa; margin: 0 0 10px 0; font-size: 13px; text-align: center; max-width: 900px; }
+        
+        .controls-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 10px;
+            width: 90vw;
+            max-width: 1400px;
+        }
+
+        .panel-caixes {
+            background-color: #1e1e1e;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .caixa-selector {
+            background: #252525;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 11px;
+            justify-content: center;
+        }
+        .caixa-selector .titol-districte { font-weight: bold; color: #fff; font-size: 13px; }
+        .caixa-selector .info-poblacio { color: #00FF00; font-family: monospace; font-size: 11px; margin-bottom: 2px; }
+        .caixa-selector .etiqueta-tendencia {
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            text-transform: uppercase;
+            align-self: center;
+        }
+
+        .slider-m-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            background: #1a1a1a;
+            padding: 4px;
+            border-radius: 3px;
+            margin-top: 3px;
+        }
+        .slider-m-group label { color: #bbb; font-size: 10px; display: flex; justify-content: space-between;}
+        .slider-m-group input { cursor: pointer; }
+
+        .panel-dinamisme {
+            background-color: #1e1e1e;
+            padding: 8px 15px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            font-size: 14px;
+        }
+        .slider-group { display: flex; align-items: center; gap: 10px; }
+        .panel-dinamisme input[type="range"] { width: 150px; cursor: pointer; }
+        .val-display { font-family: monospace; background: #333; padding: 2px 6px; border-radius: 4px; color: #00FF00; font-weight: bold; }
+
+        #btn-parets {
+            background-color: #4B0082;
+            border-color: #6A5ACD;
+            padding: 6px 15px;
+            font-size: 13px;
+            color: white;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        #btn-parets:hover { background-color: #6A5ACD; }
+        #btn-parets.obert { background-color: #222; border-color: #444; color: #777; cursor: default; }
+
+        .marcador {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 10px;
+            background-color: #1e1e1e;
+            padding: 8px 25px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .vots-item { display: flex; align-items: center; gap: 6px; }
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid #000; }
+
+        .pantalles-container { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 90vw; }
+        .canvas-box { box-shadow: 0 10px 30px rgba(0,0,0,0.7); border-radius: 8px; overflow: hidden; border: 1px solid #333; width: 100%; position: relative; }
+        canvas { display: block; width: 100%; }
+        #simulacioCanvas { background-color: #050505; }
+        #graficaCanvas { background-color: #161616; }
+
+        .overlay-resultats {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            z-index: 10;
+        }
+        .overlay-resultats.actiu { opacity: 1; pointer-events: auto; }
+        .quadre-resum {
+            background: #1e1e1e;
+            border: 2px solid #555;
+            padding: 25px 40px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 500px;
+        }
+        .quadre-resum h2 { margin: 0 0 10px 0; color: #FFFF00; font-size: 22px; }
+        .temps-destacat { font-size: 18px; color: #00FF00; font-weight: bold; margin-bottom: 20px; }
+
+        .controls-buttons { margin-top: 10px; display: flex; gap: 15px; }
+        button {
+            background-color: #333; color: white; border: 2px solid #555; padding: 10px 25px;
+            font-size: 16px; font-weight: bold; border-radius: 5px; cursor: pointer; transition: all 0.2s ease;
+        }
+        button:hover { background-color: #555; border-color: #888; }
+        #btn-pausa { background-color: #006400; border-color: #008000; }
+        #estat-sistema { margin-top: 5px; font-weight: bold; color: #aaa; height: 18px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h1>Simulador de Dinàmica Electoral - Mapa Polític (360 Agents)</h1>
+    <p>Els districtes estan colorejats segons la seva prioritat política històrica. Total exacte: 360 boles.</p>
+    
+    <div class="controls-wrapper">
+        <div class="panel-caixes" id="contenidor-selectors">
+            </div>
+
+        <div class="panel-dinamisme">
+            <div class="slider-group">
+                <label for="slider-p">Probabilitat base canvi (p):</label>
+                <input type="range" id="slider-p" min="0.02" max="0.30" step="0.01" value="0.10">
+                <span id="val-p" class="val-display">0.10</span>
+            </div>
+            <button id="btn-parets">Obrir, Polaritzar i Accelerar</button>
+        </div>
+    </div>
+
+    <div class="marcador">
+        <div class="vots-item"><span class="color-dot" style="background-color: #FF3333;"></span> Republicans (Vermell): <span id="comptador-republica">0</span></div>
+        <div class="vots-item"><span class="color-dot" style="background-color: #3333FF;"></span> Demòcrates (Blau): <span id="comptador-democrata">0</span></div>
+        <div class="vots-item"><span class="color-dot" style="background-color: #E0A0FF;"></span> Altres (Lila): <span id="comptador-lila">0</span></div>
+    </div>
+    
+    <div class="pantalles-container">
+        <div class="canvas-box">
+            <canvas id="simulacioCanvas" width="1400" height="600"></canvas>
+            
+            <div id="overlay" class="overlay-resultats">
+                <div class="quadre-resum">
+                    <h2>Consens Majoritari Assolit (80%)</h2>
+                    <div id="resum-temps" class="temps-destacat">Temps transcorregut: 0.0s</div>
+                    <p style="color: #aaa; margin: 0;">Un dels corrents polítics ha unificat el mapa electoral asimètric.</p>
+                    <button id="btn-tancar-resum" style="margin-top: 20px; background-color: #222;">Tancar</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="canvas-box">
+            <canvas id="graficaCanvas" width="1400" height="150"></canvas>
+        </div>
+    </div>
+
+    <div id="estat-sistema">Aturat (Configura i prem Comença)</div>
+
+    <div class="controls-buttons">
+        <button id="btn-pausa">Comença</button>
+        <button id="btn-reiniciar">Reiniciar / Aplicar Canvis</button>
+    </div>
+
+    <script>
+        const canvasSim = document.getElementById('simulacioCanvas');
+        const ctxSim = canvasSim.getContext('2d');
+        const canvasGraf = document.getElementById('graficaCanvas');
+        const ctxGraf = canvasGraf.getContext('2d');
+
+        const btnPausa = document.getElementById('btn-pausa');
+        const btnReiniciar = document.getElementById('btn-reiniciar');
+        const btnParets = document.getElementById('btn-parets');
+        const btnTancarResum = document.getElementById('btn-tancar-resum');
+        const sliderP = document.getElementById('slider-p');
+        const valP = document.getElementById('val-p');
+        const overlay = document.getElementById('overlay');
+        const textEstat = document.getElementById('estat-sistema');
+
+        const compRep = document.getElementById('comptador-republica');
+        const compDem = document.getElementById('comptador-democrata');
+        const compLil = document.getElementById('comptador-lila');
+        const resumTemps = document.getElementById('resum-temps');
+
+        const C_REPUBLICA = '#FF3333';
+        const C_DEMOCRATA = '#3333FF';
+        const C_LILA = '#E0A0FF';      
+        const LLISTA_COLORS = [C_REPUBLICA, C_DEMOCRATA, C_LILA];
+
+        // Dades originals i fixes extretes de la teva llista
+        const DADES_ESTATS = [
+            { nom: "Pacifica",    pobMilions: 52, pref: C_DEMOCRATA,  m: 3.0, boles: 52 },
+            { nom: "New Albion",  pobMilions: 34, pref: C_DEMOCRATA,  m: 3.0, boles: 34 },
+            { nom: "Metronia",    pobMilions: 30, pref: C_DEMOCRATA,  m: 4.0, boles: 30 },
+            { nom: "Lakeland",    pobMilions: 24, pref: C_DEMOCRATA,  m: 1.8, boles: 24 },
+            
+            { nom: "Atlantica",   pobMilions: 28, pref: C_DEMOCRATA,  m: 1.8, boles: 28 },
+            { nom: "Solaria",     pobMilions: 36, pref: C_DEMOCRATA,  m: 1.0, boles: 36 }, 
+            { nom: "Heartland",   pobMilions: 32, pref: C_REPUBLICA, m: 1.8, boles: 32 },
+            { nom: "Appalachia",  pobMilions: 22, pref: C_REPUBLICA, m: 3.0, boles: 22 },
+            
+            { nom: "Dixiana",     pobMilions: 30, pref: C_REPUBLICA, m: 4.0, boles: 30 },
+            { nom: "Prairia",     pobMilions: 20, pref: C_REPUBLICA, m: 3.0, boles: 20 },
+            { nom: "Frontier",    pobMilions: 18, pref: C_REPUBLICA, m: 3.0, boles: 18 },
+            { nom: "Gulfaria",    pobMilions: 34, pref: C_REPUBLICA, m: 1.8, boles: 34 }
+        ];
+
+        const TOTAL_AGENTS = DADES_ESTATS.reduce((acc, est) => acc + est.boles, 0); 
+        const RADI = 5.5; 
+        let velocitatMaximaActual = 1.2; 
+        let probabilitatP = parseFloat(sliderP.value);
+
+        let boles = [];
+        let enExecucio = false; 
+        let idAnimacio;
+        let historicDades = []; 
+        const MAX_PUNTS_GRAFICA = 700; 
+        let fotogramaComptador = 0;
+
+        let tempsInici = 0;
+        let tempsAcumulatAnterior = 0;
+        let simulacioAcabada = false;
+        let paretsExistents = true; 
+        let subCaixes = [];
+
+        // Modificació 1: Interfície neta sense selectors de partit (només es manté el slider de polarització)
+        function generarInterficieSelectors() {
+            const contenidor = document.getElementById('contenidor-selectors');
+            contenidor.innerHTML = '';
+            DADES_ESTATS.forEach((estat, i) => {
+                const div = document.createElement('div');
+                div.className = 'caixa-selector';
+                
+                const colorText = estat.pref === C_DEMOCRATA ? '#33aaee' : '#ff5555';
+                const textTendencia = estat.pref === C_DEMOCRATA ? 'Demòcrata' : 'Republicà';
+                const bgTendencia = estat.pref === C_DEMOCRATA ? 'rgba(51,51,255,0.3)' : 'rgba(255,51,51,0.3)';
+
+                div.innerHTML = `
+                    <span class="titol-districte">${estat.nom}</span>
+                    <span class="info-poblacio">${estat.boles}M hab. (${estat.boles} ag.)</span>
+                    <span class="etiqueta-tendencia" style="color: ${colorText}; background: ${bgTendencia};">${textTendencia}</span>
+                    <div class="slider-m-group">
+                        <label>Polarització (m): <span id="lbl-m-${i}">${estat.m.toFixed(1)}</span></label>
+                        <input type="range" id="slider-m-${i}" min="1.0" max="4.0" step="0.1" value="${estat.m}">
+                    </div>
+                `;
+                contenidor.appendChild(div);
+
+                document.getElementById(`slider-m-${i}`).addEventListener('input', (e) => {
+                    document.getElementById(`lbl-m-${i}`).textContent = parseFloat(e.target.value).toFixed(1);
+                    // Actualitzar dinàmicament el factor al model si es canvia en calent abans de reiniciar
+                    if(subCaixes[i]) subCaixes[i].factorM = parseFloat(e.target.value);
+                });
+            });
+        }
+
+        function calcularLímitsCaixesAsimetriques() {
+            subCaixes = [];
+            const altFila = canvasSim.height / 3;
+            
+            const sumesColumnes = [0, 0, 0, 0];
+            for(let fila=0; fila<3; fila++) {
+                for(let col=0; col<4; col++) {
+                    sumesColumnes[col] += DADES_ESTATS[fila * 4 + col].boles;
+                }
+            }
+            const sumaTotalBoles = sumesColumnes.reduce((a,b) => a+b, 0);
+            
+            let xAcumulat = 0;
+            const xLimitsColumna = [0];
+            for(let col=0; col<4; col++) {
+                let ampleProporcional = (sumesColumnes[col] / sumaTotalBoles) * canvasSim.width;
+                xAcumulat += ampleProporcional;
+                xLimitsColumna.push(xAcumulat);
+            }
+            xLimitsColumna[4] = canvasSim.width;
+
+            let id = 0;
+            for (let fila = 0; fila < 3; fila++) {
+                for (let col = 0; col < 4; col++) {
+                    const elM = document.getElementById(`slider-m-${id}`);
+                    
+                    subCaixes.push({
+                        id: id,
+                        nom: DADES_ESTATS[id].nom,
+                        xMin: xLimitsColumna[col],
+                        xMax: xLimitsColumna[col+1],
+                        yMin: fila * altFila,
+                        yMax: (fila + 1) * altFila,
+                        colorPreferit: DADES_ESTATS[id].pref, // Fixat automàticament des de la matriu de dades
+                        factorM: elM ? parseFloat(elM.value) : DADES_ESTATS[id].m,
+                        numBoles: DADES_ESTATS[id].boles
+                    });
+                    id++;
+                }
+            }
+        }
+
+        class Bola {
+            constructor(caixa, colorActual) {
+                this.radi = RADI;
+                this.caixa = caixa; 
+                this.colorActual = colorActual;
+                this.inicialitzarPosicioDinsCaixa();
+            }
+
+            inicialitzarPosicioDinsCaixa() {
+                const marge = this.radi + 4;
+                const ampleU = this.caixa.xMax - this.caixa.xMin - 2 * marge;
+                const altU = this.caixa.yMax - this.caixa.yMin - 2 * marge;
+
+                this.x = this.caixa.xMin + marge + Math.random() * ampleU;
+                this.y = this.caixa.yMin + marge + Math.random() * altU;
+
+                this.vx = (Math.random() * velocitatMaximaActual * 2) - velocitatMaximaActual;
+                this.vy = (Math.random() * velocitatMaximaActual * 2) - velocitatMaximaActual;
+                if (Math.abs(this.vx) < 0.2) this.vx += this.vx < 0 ? -0.3 : 0.3;
+                if (Math.abs(this.vy) < 0.2) this.vy += this.vy < 0 ? -0.3 : 0.3;
+            }
+
+            moure() {
+                this.x += this.vx; this.y += this.vy;
+                
+                if (paretsExistents) {
+                    if (this.x - this.radi < this.caixa.xMin) { this.x = this.caixa.xMin + this.radi; this.vx = -this.vx; }
+                    if (this.x + this.radi > this.caixa.xMax) { this.x = this.caixa.xMax - this.radi; this.vx = -this.vx; }
+                    if (this.y - this.radi < this.caixa.yMin) { this.y = this.caixa.yMin + this.radi; this.vy = -this.vy; }
+                    if (this.y + this.radi > this.caixa.yMax) { this.y = this.caixa.yMax - this.radi; this.vy = -this.vy; }
+                } else {
+                    if (this.x - this.radi < 0) { this.x = this.radi; this.vx = -this.vx; }
+                    if (this.x + this.radi > canvasSim.width) { this.x = canvasSim.width - this.radi; this.vx = -this.vx; }
+                    if (this.y - this.radi < 0) { this.y = this.radi; this.vy = -this.vy; }
+                    if (this.y + this.radi > canvasSim.height) { this.y = canvasSim.height - this.radi; this.vy = -this.vy; }
+                }
+            }
+
+            dibuixar() {
+                ctxSim.beginPath();
+                ctxSim.arc(this.x, this.y, this.radi, 0, Math.PI * 2);
+                ctxSim.fillStyle = this.colorActual;
+                ctxSim.fill();
+                ctxSim.strokeStyle = '#ffffff';
+                ctxSim.lineWidth = 0.8; 
+                ctxSim.stroke();
+                ctxSim.closePath();
+            }
+
+            collideixAmb(altra) {
+                const dx = this.x - altra.x;
+                const dy = this.y - altra.y;
+                return (dx * dx + dy * dy) < ((this.radi + altra.radi) * (this.radi + altra.radi));
+            }
+        }
+
+        // Modificació 2: Pintar les caixes amb el fons de color segons la seva prioritat
+        function dibuixarParetsEstructures() {
+            if (!paretsExistents) return;
+
+            subCaixes.forEach(caixa => {
+                // Triar color de fons translúcid depenent de la prioritat del districte
+                if (caixa.colorPreferit === C_DEMOCRATA) {
+                    ctxSim.fillStyle = "rgba(0, 40, 120, 0.35)"; // Blau fosc suau
+                } else {
+                    ctxSim.fillStyle = "rgba(120, 10, 10, 0.35)";  // Vermell fosc suau
+                }
+                
+                // Omplim el fons del districte
+                ctxSim.fillRect(caixa.xMin, caixa.yMin, caixa.xMax - caixa.xMin, caixa.yMax - caixa.yMin);
+
+                // Dibuixem la vora exterior del districte
+                ctxSim.strokeStyle = '#444444';
+                ctxSim.lineWidth = 1.5;
+                ctxSim.strokeRect(caixa.xMin, caixa.yMin, caixa.xMax - caixa.xMin, caixa.yMax - caixa.yMin);
+                
+                // Text de l'estat elegant i visible en blanc translúcid
+                ctxSim.fillStyle = "rgba(255,255,255,0.25)";
+                ctxSim.font = "bold 14px 'Segoe UI'";
+                ctxSim.fillText(caixa.nom, caixa.xMin + 12, caixa.yMin + 24);
+            });
+        }
+
+        function inicialitzar() {
+            velocitatMaximaActual = 1.2; 
+            calcularLímitsCaixesAsimetriques();
+            boles = []; historicDades = []; fotogramaComptador = 0;
+            simulacioAcabada = false;
+            tempsAcumulatAnterior = 0;
+            tempsInici = Date.now();
+            overlay.classList.remove('actiu');
+            
+            paretsExistents = true;
+            btnParets.textContent = "Obrir, Polaritzar i Accelerar";
+            btnParets.classList.remove('obert');
+            btnParets.disabled = false;
+
+            subCaixes.forEach(caixa => {
+                const bolesPerColor = Math.floor(caixa.numBoles / 3);
+                const residu = caixa.numBoles % 3;
+
+                for(let i=0; i<bolesPerColor; i++) boles.push(new Bola(caixa, C_REPUBLICA));
+                for(let i=0; i<bolesPerColor; i++) boles.push(new Bola(caixa, C_DEMOCRATA));
+                for(let i=0; i<bolesPerColor; i++) boles.push(new Bola(caixa, C_LILA));
+                
+                for(let i=0; i<residu; i++) {
+                    boles.push(new Bola(caixa, LLISTA_COLORS[i]));
+                }
+            });
+
+            if (!enExecucio) {
+                textEstat.textContent = "Aturat (Configura i prem Comença)";
+                textEstat.style.color = "#aaa";
+                btnPausa.textContent = "Comença";
+                btnPausa.style.backgroundColor = "#006400";
+                btnPausa.style.borderColor = "#008000";
+            } else {
+                textEstat.textContent = "Simulant...";
+                textEstat.style.color = "#aaa";
+                btnPausa.textContent = "Pausa";
+                btnPausa.style.backgroundColor = "#8b0000";
+                btnPausa.style.borderColor = "#a00";
+            }
+
+            ctxSim.clearRect(0, 0, canvasSim.width, canvasSim.height);
+            dibuixarParetsEstructures();
+            boles.forEach(b => b.dibuixar());
+            
+            actualitzarDades();
+            dibuixarGrafica();
+        }
+
+        function gestionarInteraccioBiaixCaixa(b1, b2) {
+            if (b1.colorActual === b2.colorActual) return;
+
+            let pTransmissioB1 = probabilitatP;
+            if (b1.colorActual === b1.caixa.colorPreferit) {
+                pTransmissioB1 = probabilitatP * b1.caixa.factorM; 
+            }
+            if (Math.random() < pTransmissioB1) {
+                b2.colorActual = b1.colorActual;
+                return;
+            }
+
+            let pTransmissioB2 = probabilitatP;
+            if (b2.colorActual === b2.caixa.colorPreferit) {
+                pTransmissioB2 = probabilitatP * b2.caixa.factorM; 
+            }
+            if (Math.random() < pTransmissioB2) {
+                b1.colorActual = b2.colorActual;
+            }
+        }
+
+        function executarPolaritzacioForçada() {
+            for (let cId = 0; cId < 12; cId++) {
+                let bolesCaixa = boles.filter(b => b.caixa.id === cId);
+                
+                let comptes = { [C_REPUBLICA]: 0, [C_DEMOCRATA]: 0, [C_LILA]: 0 };
+                bolesCaixa.forEach(b => comptes[b.colorActual]++);
+
+                let colorMinoritari = C_REPUBLICA;
+                if (comptes[C_DEMOCRATA] < comptes[colorMinoritari]) colorMinoritari = C_DEMOCRATA;
+                if (comptes[C_LILA] < comptes[colorMinoritari]) colorMinoritari = C_LILA;
+
+                let colorsSupervivents = LLISTA_COLORS.filter(c => c !== colorMinoritari);
+
+                bolesCaixa.forEach(b => {
+                    if (b.colorActual === colorMinoritari) {
+                        b.colorActual = colorsSupervivents[Math.floor(Math.random() * 2)];
+                    }
+                });
+            }
+        }
+
+        function aplicarImpulsVelocitatGlobal() {
+            velocitatMaximaActual = 3.6; 
+            boles.forEach(b => {
+                b.vx *= 3.0;
+                b.vy *= 3.0;
+            });
+        }
+
+        function actualitzarDades() {
+            let reps = 0, dems = 0, liles = 0;
+            boles.forEach(b => {
+                if (b.colorActual === C_REPUBLICA) reps++;
+                else if (b.colorActual === C_DEMOCRATA) dems++;
+                else if (b.colorActual === C_LILA) liles++;
+            });
+
+            compRep.textContent = reps; compDem.textContent = dems; compLil.textContent = liles;
+
+            if (enExecucio && !simulacioAcabada && fotogramaComptador % 2 === 0) {
+                historicDades.push({ reps, dems, liles });
+                if (historicDades.length > MAX_PUNTS_GRAFICA) historicDades.shift();
+            }
+
+            const llindarMajoritari = TOTAL_AGENTS * 0.8;
+            if (!simulacioAcabada && (reps >= llindarMajoritari || dems >= llindarMajoritari || liles >= llindarMajoritari)) {
+                finalitzarSimulacio();
+            }
+        }
+
+        function finalitzarSimulacio() {
+            simulacioAcabada = true;
+            cancelAnimationFrame(idAnimacio);
+            let tempsTotalSegons = ((tempsAcumulatAnterior + (Date.now() - tempsInici)) / 1000).toFixed(1);
+            textEstat.textContent = "CONSENS ELECTORAL ASSOLIT (80%)";
+            textEstat.style.color = "#FFFF00";
+            resumTemps.textContent = `Temps de campanya: ${tempsTotalSegons} segons`;
+            overlay.classList.add('actiu');
+        }
+
+        function dibuixarGrafica() {
+            ctxGraf.clearRect(0, 0, canvasGraf.width, canvasGraf.height);
+            if (historicDades.length === 0) return;
+            const amplePunt = canvasGraf.width / MAX_PUNTS_GRAFICA;
+            const alcadaMax = canvasGraf.height;
+
+            function dibuixarLiniaColor(propietat, colorHex) {
+                ctxGraf.beginPath(); ctxGraf.strokeStyle = colorHex; ctxGraf.lineWidth = 2.5;
+                for (let i = 0; i < historicDades.length; i++) {
+                    const x = i * amplePunt;
+                    const y = alcadaMax - (historicDades[i][propietat] / TOTAL_AGENTS) * alcadaMax;
+                    if (i === 0) ctxGraf.moveTo(x, y); else ctxGraf.lineTo(x, y);
+                }
+                ctxGraf.stroke(); ctxGraf.closePath();
+            }
+            
+            dibuixarLiniaColor('reps', C_REPUBLICA);
+            dibuixarLiniaColor('dems', C_DEMOCRATA);
+            dibuixarLiniaColor('liles', C_LILA);
+            
+            ctxGraf.beginPath(); ctxGraf.strokeStyle = "rgba(255,255,255,0.2)"; ctxGraf.setLineDash([5, 5]);
+            let y80 = alcadaMax - (0.8 * alcadaMax);
+            ctxGraf.moveTo(0, y80); ctxGraf.lineTo(canvasGraf.width, y80);
+            ctxGraf.stroke(); ctxGraf.setLineDash([]); ctxGraf.closePath();
+        }
+
+        function actualitzarSimulacio() {
+            if (!enExecucio || simulacioAcabada) return;
+            fotogramaComptador++;
+            
+            ctxSim.clearRect(0, 0, canvasSim.width, canvasSim.height);
+            dibuixarParetsEstructures();
+
+            boles.forEach(b => b.moure());
+
+            for (let i = 0; i < boles.length; i++) {
+                for (let j = i + 1; j < boles.length; j++) {
+                    const b1 = boles[i]; const b2 = boles[j];
+                    
+                    if (!paretsExistents || b1.caixa.id === b2.caixa.id) {
+                        if (b1.collideixAmb(b2)) {
+                            const tempVx = b1.vx; const tempVy = b1.vy;
+                            b1.vx = b2.vx; b1.vy = b2.vy;
+                            b2.vx = tempVx; b2.vy = tempVy;
+
+                            gestionarInteraccioBiaixCaixa(b1, b2);
+                            b1.x += b1.vx; b1.y += b1.vy;
+                        }
+                    }
+                }
+            }
+
+            boles.forEach(b => b.dibuixar());
+            actualitzarDades();
+            dibuixarGrafica();
+            
+            if(!simulacioAcabada) {
+                idAnimacio = requestAnimationFrame(actualitzarSimulacio);
+            }
+        }
+
+        sliderP.addEventListener('input', (e) => {
+            probabilitatP = parseFloat(e.target.value);
+            valP.textContent = probabilitatP.toFixed(2);
+        });
+
+        btnParets.addEventListener('click', () => {
+            if (!enExecucio || simulacioAcabada) return; 
+            
+            executarPolaritzacioForçada();    
+            aplicarImpulsVelocitatGlobal();   
+            paretsExistents = false;          
+            
+            btnParets.textContent = "Mercat Electoral Desregulat (Món Global)";
+            btnParets.classList.add('obert');
+            btnParets.disabled = true;
+        });
+
+        btnPausa.addEventListener('click', () => {
+            if(simulacioAcabada) return;
+            enExecucio = !enExecucio;
+            if (enExecucio) {
+                btnPausa.textContent = "Pausa"; btnPausa.style.backgroundColor = "#8b0000"; btnPausa.style.borderColor = "#a00";
+                textEstat.textContent = "Eleccions en curs...";
+                tempsInici = Date.now();
+                actualitzarSimulacio();
+            } else {
+                btnPausa.textContent = "Comença"; btnPausa.style.backgroundColor = "#006400"; btnPausa.style.borderColor = "#008000";
+                textEstat.textContent = "En pausa";
+                tempsAcumulatAnterior += (Date.now() - tempsInici);
+                cancelAnimationFrame(idAnimacio);
+            }
+        });
+
+        btnReiniciar.addEventListener('click', () => {
+            inicialitzar();
+            if (enExecucio) {
+                actualitzarSimulacio();
+            }
+        });
+
+        btnTancarResum.addEventListener('click', () => { overlay.classList.remove('actiu'); });
+
+        generarInterficieSelectors();
+        inicialitzar();
+    </script>
+</body>
+</html>
